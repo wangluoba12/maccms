@@ -143,6 +143,14 @@ function parseCategory(category) {
   return { type: type, year: year, isend: isend, area: area };
 }
 
+// vod_play_from 里的英文标识 -> 展示用中文线路名
+function routeLabel(from, index) {
+  var name = String(from || "").toLowerCase();
+  if (name.indexOf("bfzy") !== -1 || name.indexOf("fengbao") !== -1) return "暴风";
+  if (name.indexOf("jsm") !== -1 || name.indexOf("jisu") !== -1 || name.indexOf("jsyun") !== -1) return "极速";
+  return from ? String(from) : ("线路" + (index + 1));
+}
+
 module.exports = {
   // 校验分类 ID 是否合法（guoapp 要求）
   // 支持纯数字 "17" 和复合格式 "17:2025:1:中国大陆"
@@ -216,36 +224,22 @@ module.exports = {
     }
     var v = list[0];
     var groups = parsePlayUrlGroups(v.vod_play_url);
-    // 以集数最多的线路为基准，按集号把各线路配对成"一集多线路"
-    var base = 0;
-    for (var gi = 1; gi < groups.length; gi++) {
-      if (groups[gi].length > groups[base].length) base = gi;
-    }
-    var maxEp = groups.length ? groups[base].length : 0;
+    var froms = String(v.vod_play_from || "").split("$$$");
     var chapters = [];
-    for (var i = 0; i < maxEp; i++) {
-      var ep = i + 1;
-      var primary = "";
-      var alternates = [];
-      for (var gi = 0; gi < groups.length; gi++) {
-        if (i >= groups[gi].length) continue;
-        var play = groups[gi][i];
-        if (!primary) {
-          primary = play.url;
-        } else if (play.url !== primary) {
-          alternates.push(play.url);
-        }
+    // 每个采集源独立展开成章节，源名写进 pageUrl 让 App 分组显示
+    for (var gi = 0; gi < groups.length; gi++) {
+      var label = routeLabel(froms[gi], gi);
+      var eps = groups[gi];
+      for (var i = 0; i < eps.length; i++) {
+        chapters.push({
+          id: host.chapterId(sourceId, String(gi) + "-" + String(i + 1)),
+          source: host.source,
+          title: eps[i].title || ("第" + (i + 1) + "集"),
+          currentEpisode: i + 1,
+          videoUrl: eps[i].url,
+          pageUrl: label,
+        });
       }
-      var title = groups[base][i] ? groups[base][i].title : ("第" + ep + "集");
-      chapters.push({
-        id: host.chapterId(sourceId, String(ep)),
-        source: host.source,
-        title: title || ("第" + ep + "集"),
-        currentEpisode: ep,
-        videoUrl: primary,
-        // 备用线路编码进 playPage，resolveMedia 拆出后作为 variants 返回
-        playPage: alternates.join("||"),
-      });
     }
     var drama = toDrama(v);
     drama.totalEpisode = chapters.length || 1;
