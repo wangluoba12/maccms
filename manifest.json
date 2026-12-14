@@ -1,12 +1,12 @@
 {
   "id": "maccms",
   "name": "苹果",
-  "version": "1.0.2",
-  "description": "对接苹果CMS v10 标准 JSON 接口，多线路按集配对（暴风+jisu 可切换）",
+  "version": "1.0.11",
+  "description": "对接苹果CMS v10 标准 JSON 接口，每个采集源独立展开选集（暴风/极速分组显示）",
   "runtime": "js",
   "api": 1,
   "adult": false,
-  "hidden": true,
+  "hidden": false,
   "hosts": [
     "3ks.hulku.cn",
     "*.rrcdnbf2.com",
